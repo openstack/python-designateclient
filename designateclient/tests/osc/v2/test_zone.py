@@ -88,6 +88,23 @@ class TestDesignateListZones(utils.TestCommand):
 
         self.assertEqual(2, len(results))
 
+    def test_list_zones_with_pool_id_filter(self):
+        pool_id = '794ccc2c-d751-44fe-b57f-8894c9f5c842'
+        arg_list = ['--pool-id', pool_id]
+        verify_args = [('pool_id', pool_id)]
+
+        body = resources.load('zone_list')
+        result = base.DesignateList()
+        result.extend(body['zones'])
+
+        self.dns_client.zones.list.return_value = result
+
+        parsed_args = self.check_parser(self.cmd, arg_list, verify_args)
+        self.cmd.take_action(parsed_args)
+
+        self.dns_client.zones.list.assert_called_once_with(
+            criterion={'pool_id': pool_id})
+
     def test_list_zones_with_long_option(self):
         arg_list = ['--long']
         verify_args = [('long', True)]

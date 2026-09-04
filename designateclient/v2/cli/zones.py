@@ -63,6 +63,7 @@ class ListZonesCommand(command.Lister):
         parser.add_argument('--description', help='Description',
                             required=False)
         parser.add_argument('--status', help='Zone Status', required=False)
+        parser.add_argument('--pool-id', help='Pool ID', required=False)
         parser.add_argument(
             '--long',
             help='List additional fields in output',
@@ -97,6 +98,9 @@ class ListZonesCommand(command.Lister):
 
         if parsed_args.status is not None:
             criterion['status'] = parsed_args.status
+
+        if parsed_args.pool_id is not None:
+            criterion['pool_id'] = parsed_args.pool_id
 
         data = get_all(client.zones.list, criterion)
 

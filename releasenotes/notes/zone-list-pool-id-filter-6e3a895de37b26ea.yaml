@@ -1,0 +1,5 @@
+---
+features:
+  - Adds a ``--pool-id`` filter option to the ``zone list`` command, allowing
+    users to list only the zones served by a given pool. This requires a
+    Designate API that supports filtering zones by ``pool_id``.
