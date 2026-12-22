@@ -791,6 +791,10 @@ class ImportZoneCommand(command.ShowOne):
                             help='Path to a zone file', type=str)
         parser.add_argument('--attributes', help='Zone Attributes',
                             nargs='+')
+        parser.add_argument('--force',
+                            required=False,
+                            action='store_true',
+                            help="Import existing zone")
         parser.add_argument('--pool-id', '--pool_id',
                             required=False,
                             help="Pool ID where zone should be scheduled",
@@ -820,12 +824,16 @@ class ImportZoneCommand(command.ShowOne):
                         "Attributes are <key>:<value> formatted" % attr
                     )
 
+        force = parsed_args.force
+
+
         if parsed_args.pool_id:
             # an explicit pool_id in --attributes wins
             attributes = attributes or {}
             attributes.setdefault('pool_id', parsed_args.pool_id)
 
-        data = client.zone_imports.create(zone_file_contents, attributes)
+        data = client.zone_imports.create(zone_file_contents, attributes, force=force)
+
         _format_zone_import_record(data)
 
         LOG.info('Zone Import %s was created', data['id'])
