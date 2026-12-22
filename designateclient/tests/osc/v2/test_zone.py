@@ -10,6 +10,8 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
+import os
+import tempfile
 from unittest import mock
 
 from osc_lib import exceptions as osc_exc
@@ -47,6 +49,31 @@ class TestDesignateCreateZone(utils.TestCommand):
 
         self.assertEqual(17, len(results))
 
+    def test_create_zone_with_pool_id(self):
+        pool_id = '794ccc2c-d751-44fe-b57f-8894c9f5c842'
+        arg_list = [
+            'example.devstack.org.',
+            '--email', 'fake@devstack.org',
+            '--pool-id', pool_id,
+        ]
+        verify_args = [
+            ('name', 'example.devstack.org.'),
+            ('email', 'fake@devstack.org'),
+            ('pool_id', pool_id),
+        ]
+
+        body = resources.load('zone_create')
+        self.dns_client.zones.create.return_value = body
+
+        parsed_args = self.check_parser(self.cmd, arg_list, verify_args)
+        self.cmd.take_action(parsed_args)
+
+        self.dns_client.zones.create.assert_called_once_with(
+            'example.devstack.org.', 'PRIMARY',
+            email='fake@devstack.org',
+            attributes={'pool_id': pool_id},
+        )
+
     def test_create_primary_zone_no_email(self):
         arg_list = [
             'example.devstack.org.',
@@ -63,6 +90,61 @@ class TestDesignateCreateZone(utils.TestCommand):
         )
         self.assertIn("Zone type PRIMARY requires --email", str(exc))
 
+
+class TestDesignateImportZone(utils.TestCommand):
+    def setUp(self):
+        super().setUp()
+        self.app.client_manager.dns = mock.MagicMock()
+        self.cmd = zones.ImportZoneCommand(self.app, None)
+        self.dns_client = self.app.client_manager.dns
+
+        fd, self.zone_file = tempfile.mkstemp(suffix='.zone')
+        self.addCleanup(os.remove, self.zone_file)
+        with os.fdopen(fd, 'w') as f:
+            f.write('$ORIGIN example.devstack.org.\n')
+
+    def test_import_zone_with_pool_id(self):
+        pool_id = '794ccc2c-d751-44fe-b57f-8894c9f5c842'
+        arg_list = [
+            self.zone_file,
+            '--pool-id', pool_id,
+        ]
+        verify_args = [
+            ('zone_file_path', self.zone_file),
+            ('pool_id', pool_id),
+        ]
+
+        self.dns_client.zone_imports.create.return_value = {'id': 'fake-id'}
+
+        parsed_args = self.check_parser(self.cmd, arg_list, verify_args)
+        self.cmd.take_action(parsed_args)
+
+        self.dns_client.zone_imports.create.assert_called_once_with(
+            '$ORIGIN example.devstack.org.\n',
+            {'pool_id': pool_id},
+        )
+
+    def test_import_zone_with_old_pool_id(self):
+        # Make sure --pool_id still works
+        pool_id = '794ccc2c-d751-44fe-b57f-8894c9f5c842'
+        arg_list = [
+            self.zone_file,
+            '--pool_id', pool_id,
+        ]
+        verify_args = [
+            ('zone_file_path', self.zone_file),
+            ('pool_id', pool_id),
+        ]
+
+        self.dns_client.zone_imports.create.return_value = {'id': 'fake-id'}
+
+        parsed_args = self.check_parser(self.cmd, arg_list, verify_args)
+        self.cmd.take_action(parsed_args)
+
+        self.dns_client.zone_imports.create.assert_called_once_with(
+            '$ORIGIN example.devstack.org.\n',
+            {'pool_id': pool_id},
+        )
 
 class TestDesignateListZones(utils.TestCommand):
     def setUp(self):
